@@ -54,5 +54,5 @@ def getmodpackdata(modpackname:str):
         return jsonify(data), 200
 
 if __name__ == "__main__":
-    if "PYTHONANYWHERE_DOMAIN" not in environ:
+    if "PYTHONANYWHERE_DOMAIN" not in environ: # we all start somewhere...
         app.run(debug=True, port=common.SERVER_DEBUG_PORT)

@@ -10,12 +10,15 @@ from copy import deepcopy
 from time import sleep
 from concurrent.futures import ThreadPoolExecutor
 import webbrowser
+import sys
 
 import common
 import client.textanims
 import client.optionsmodifier
 
-if common.CLIENT_DEBUG_MODE:
+DEBUG_MODE = "-d" in sys.argv
+
+if DEBUG_MODE:
     APP_URL = f"http://127.0.0.1:{common.SERVER_DEBUG_PORT}"
 else:
     APP_URL = "https://somevanguy.pythonanywhere.com"
@@ -129,7 +132,7 @@ def installVModPackerModFile(modid:str, moddir:Path, loader:str, mcversion:str) 
 
 def installModrinthModFile(modid:str, moddir:Path, loader:str, mcversion:str, modversionpredicate:str) -> None:
     sleep(3)
-    if common.CLIENT_DEBUG_MODE:
+    if DEBUG_MODE:
         logger.info(f"ДЕБАГ Пытаюсь установить мод {modid} в {moddir} для {loader} {mcversion} с версией {modversionpredicate} из Modrinth")
         sleep(5)
         return
@@ -311,7 +314,7 @@ def main():
         
     just_fix_windows_console()
     
-    if common.CLIENT_DEBUG_MODE:
+    if DEBUG_MODE:
         logger.info("ДЕБАГ МОД")
         print(f"{Fore.RED}Дебаг мод включен, работаю с локальным сервером ({APP_URL}){Fore.RESET}")
     
