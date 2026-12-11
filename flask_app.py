@@ -29,7 +29,10 @@ def versionspage():
                     "name": versionpath.name,
                     "link": f"{app.static_url_path}/versions/{versionpath.name}"
                 })
-    return render_template("versions.html.jinja", repo_link=REPO_LINK, versions=versions), 200
+    return render_template("versions.html.jinja",
+                           repo_link=REPO_LINK,
+                           noversions=len(versions) == 0,
+                           versions=versions), 200
 
 @app.route(common.MODPACK_LIST_ROUTE)
 def getmodpacks():

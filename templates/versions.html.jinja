@@ -36,6 +36,9 @@
                 <a href="{{ version.link }}">{{ version.name }}</span>
             </div>
         {% endfor %}
+        {% if noversions %}
+            <span>Нет доступных версий, пж сообщите админу!!</span>
+        {% endif %}
     </main>
 </body>
 </html>
