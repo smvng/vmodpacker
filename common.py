@@ -2,7 +2,7 @@ from pathlib import Path
 
 PROJECT_ROOT_PATH = Path(__file__).parent.resolve()
 
-CLIENT_DEBUG_MODE = True
+CLIENT_DEBUG_MODE = True # FIXME:this is bad but i dont know what to replace it with
 CLIENT_VERSION = "1.2.0"
 
 SERVER_DEBUG_PORT = 5555

@@ -6,7 +6,7 @@ import common
 
 app = Flask(__name__)
 
-REPO_LINK = ""
+REPO_LINK = "https://github.com/smvng/vmodpacker"
 STATIC_PATH = Path(app.static_folder)
 MODPACKS_PATH = STATIC_PATH / "modpacks"
 VERSIONS_PATH = STATIC_PATH / "versions"
@@ -24,18 +24,20 @@ def versionspage():
     versions = []
     for versionpath in VERSIONS_PATH.iterdir():
         if versionpath.is_file():
-            versions.append({
-                "name": versionpath.name,
-                "link": f"{app.static_url_path}/versions/{versionpath.name}"
-            })
-    return render_template("versions.html.jinja", versions=versions), 200
+            if versionpath.name != ".gitignore":
+                versions.append({
+                    "name": versionpath.name,
+                    "link": f"{app.static_url_path}/versions/{versionpath.name}"
+                })
+    return render_template("versions.html.jinja", repo_link=REPO_LINK, versions=versions), 200
 
 @app.route(common.MODPACK_LIST_ROUTE)
 def getmodpacks():
     modpacks = []
     for modpackpath in MODPACKS_PATH.iterdir():
         if modpackpath.is_file():
-            modpacks.append(modpackpath.name)
+            if modpackpath.name != ".gitignore":
+                modpacks.append(modpackpath.name)
     return jsonify(modpacks), 200
 
 @app.route(f"{common.MODPACK_DATA_ROUTE}<modpackname>")

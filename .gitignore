@@ -2,12 +2,6 @@ __pycache__
 .venv
 .env
 .vscode
-*.jar
-*.zip
-*.exe
-*.log
-*.temp
 dist
 build
 *.spec
-static/modpacks/*
