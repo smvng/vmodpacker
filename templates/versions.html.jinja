@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VModPacker</title>
+    <style>
+        * {
+            font-size: 14pt;
+            font-family: "Lucida Console";
+        }
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        main {
+
+        }
+        .versionbox {
+            padding: 5pt;
+            margin-top: 5px;
+            margin-left: auto;
+            margin-right: auto;
+            border: 3px solid black;
+            width: fit-content;
+            height: fit-content;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <span>Пока что сайт супер сырой мб потом обновлю</span><br>
+        <span>Исходный Код (пока что нет ссылки напомните мне пж когда я сделаю гитхаб репо)</span><br>
+        {% for version in versions %}
+            <div class="versionbox">
+                <a href="{{ version.link }}">{{ version.name }}</span>
+            </div>
+        {% endfor %}
+    </main>
+</body>
+</html>
