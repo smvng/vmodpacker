@@ -1,7 +1,9 @@
+# editors
+.vscode 
+.idea
+# ^^ FIXME:im not sure if this is pycharm's settings folder, please change or confirm
+
+# python
 __pycache__
 .venv
 .env
-.vscode
-dist
-build
-*.spec

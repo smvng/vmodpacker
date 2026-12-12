@@ -4,6 +4,7 @@ import client.vmodpacker
 import json
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
+from time import time
 
 RESOURCEPACK_PACKFORMATS = {
     "1.21.1": 34
@@ -129,7 +130,8 @@ def main():
         finalresourcepacks = [
             {
                 "id": REPACKED_PACK_NAME,
-                "source": "vmodpacker"
+                "source": "vmodpacker",
+                "build_time": int(time())
             }
         ]
     else:
