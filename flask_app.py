@@ -7,6 +7,7 @@ import common
 app = Flask(__name__)
 
 REPO_LINK = "https://github.com/smvng/vmodpacker"
+REPO_RELEASES_LINK = f"{REPO_LINK}/releases"
 if app.static_folder is None:
     quit(64)
 STATIC_PATH = Path(app.static_folder)
@@ -25,18 +26,19 @@ def getversionacceptable(version:str):
 
 @app.route(common.VERSIONS_PAGE_ROUTE)
 def versionspage():
-    versions = []
-    for versionpath in VERSIONS_PATH.iterdir():
-        if versionpath.is_file():
-            if versionpath.name != ".gitignore":
-                versions.append({
-                    "name": versionpath.name,
-                    "link": f"{app.static_url_path}/versions/{versionpath.name}"
-                })
-    return render_template("versions.html.jinja",
-                           repo_link=REPO_LINK,
-                           noversions=len(versions) == 0,
-                           versions=versions), 200
+    return render_template("redirect.html.jinja", redirect_name="Релизы VModPacker", redirect_link=REPO_RELEASES_LINK), 302
+    # versions = []
+    # for versionpath in VERSIONS_PATH.iterdir():
+    #     if versionpath.is_file():
+    #         if versionpath.name != ".gitignore":
+    #             versions.append({
+    #                 "name": versionpath.name,
+    #                 "link": f"{app.static_url_path}/versions/{versionpath.name}"
+    #             })
+    # return render_template("versions.html.jinja",
+    #                        repo_link=REPO_LINK,
+    #                        noversions=len(versions) == 0,
+    #                        versions=versions), 200
 
 @app.route(common.MODPACK_LIST_ROUTE)
 def getmodpacks():
