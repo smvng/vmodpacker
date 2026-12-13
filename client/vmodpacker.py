@@ -60,7 +60,7 @@ def quitAndLog(exitcode:int, exc_info:logging._ExcInfoType, message:str):
     quit(exitcode)
 
 try:
-    instancespath = client.instanceslocator.tryGetInstancesPath()
+    instancespathlist = client.instanceslocator.getInstancesList()
 except Exception as e:
     if __name__ == "__main__":
         quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, e,
@@ -243,14 +243,13 @@ def pickModpackName(modpacks:list[str]) -> str:
     logger.info(f"Выбран модпак {targetmodpackname}")
     return targetmodpackname
 
-def pickInstance(instancespath:Path) -> Path:
+def pickInstance(instanceslist:list[client.instanceslocator.Instance]) -> client.instanceslocator.Instance:
     logger.info("Выбор инстанции")
     print("В какую сборку: (введите только номер без пробелов)")
-    instances:list[Path] = []
-    for instance in instancespath.iterdir():
-        if instance.is_dir():
-            instances.append(instance)
-            print(f"{str(len(instances)-1)} : {instance.name}")
+    instances = []
+    for instance in instanceslist:
+        instances.append(instance)
+        print(f"{str(len(instances)-1)} : {instance.name} ({instance.origin})")
     print(f"{Fore.RED}ВНИМАНИЕ: ВСЕ НЕПОДХОДЯЩИЕ МОДЫ БУДУТ УДАЛЕНЫ{Fore.RESET}")
     targetinstance = instances[int(input("> "))]
     logger.info(f"Выбрана инстанция {targetinstance}")
@@ -363,11 +362,6 @@ def installModFiles(progressoutput:dict,
         progressoutput["current"] += 1
             
 def main():
-    if instancespath is None:
-        quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, None,
-                   "Не найдена папка с инстанциями")
-        return
-    
     just_fix_windows_console()
     
     if DEBUG_MODE:
@@ -375,7 +369,11 @@ def main():
         print(f"{Fore.RED}Дебаг мод включен, работаю с локальным сервером ({APP_URL}){Fore.RESET}")
     
     print(f"Клиент VModPacker {common.CLIENT_VERSION}")
-    print(f"{Fore.GREEN}Найдена папка с инстанциями: {str(instancespath)}{Fore.RESET}")
+
+    if len(instancespathlist) == 0:
+        quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, None,
+                   "Не найдена папка с инстанциями")
+        return
     
     acceptableversiondata = checkAcceptableVersion()
     if acceptableversiondata is None:
@@ -414,15 +412,10 @@ def main():
     print(f"Получены данные о модпаке {targetmodpackname} для {loader} {mcversion} с {modcount} модами")
 
     print("\n", end="", flush=True)
-    targetinstance = pickInstance(instancespath)
-    modsfolder = targetinstance / "mods"
-    resourcepacksfolder = targetinstance / "resourcepacks"
-    savesfolder = targetinstance / "saves"
-    optionspath = targetinstance / "options.txt"
-    vmodpackerinfopath = targetinstance / "vmodpacker.info.json"
+    targetinstance = pickInstance(instancespathlist)
 
     try:
-        with open(vmodpackerinfopath, "r", encoding=common.FILE_ENCODING) as f:
+        with open(targetinstance.vmodpackerinfo, "r", encoding=common.FILE_ENCODING) as f:
             vmodpackerinfo:VModPackerInfoData = json.load(f)
     except FileNotFoundError, json.JSONDecodeError:
         vmodpackerinfo:VModPackerInfoData = {
@@ -435,7 +428,7 @@ def main():
     logger.info(f"Проверка существующих ресурспаков")
     with ThreadPoolExecutor(max_workers=1) as executor:
         progressoutput = {"current":0}
-        future = executor.submit(getNecessaryResourcepacks, progressoutput, vmodpackerinfo, targetresourcepacks, resourcepacksfolder, True)
+        future = executor.submit(getNecessaryResourcepacks, progressoutput, vmodpackerinfo, targetresourcepacks, targetinstance.resourcepacks, True)
         while not future.done():
             progress = int(100 * progressoutput["current"] / len(targetresourcepacks))
             client.textanims.displaySpinnerProgressBar(progress, suffix=" Проверяю существующие ресурспаки...")
@@ -448,23 +441,23 @@ def main():
     else:
         with ThreadPoolExecutor(max_workers=1) as executor:
             progressoutput = {"current":0}
-            future = executor.submit(installResourcepacks, progressoutput, necessaryresourcepacks, resourcepacksfolder, loader, mcversion)
+            future = executor.submit(installResourcepacks, progressoutput, necessaryresourcepacks, targetinstance.resourcepacks, loader, mcversion)
             totalnecessaryresourcepacks = len(necessaryresourcepacks)
             while not future.done():
                 progress = int(100 * progressoutput["current"] / totalnecessaryresourcepacks)
                 client.textanims.displaySpinnerProgressBar(progress, suffix=f" Устанавливаю {totalnecessaryresourcepacks} отсутсвующих ресурспаков")
                 client.textanims.spinnerSleep()
             client.textanims.displayFinishedSpinnerProgressBar(suffix=f" Устанавливаю {totalnecessaryresourcepacks} отсутсвующих ресурспаков")
-        client.optionsmodifier.insertResourcepacks(optionspath, necessaryresourcepacks)
+        client.optionsmodifier.insertResourcepacks(targetinstance.options, necessaryresourcepacks)
 
-    with open(vmodpackerinfopath, "w", encoding=common.FILE_ENCODING) as f:
+    with open(targetinstance.vmodpackerinfo, "w", encoding=common.FILE_ENCODING) as f:
         json.dump(vmodpackerinfo, f, indent=common.JSON_INDENT)
     
     print("\n", end="", flush=True)
     logger.info(f"Проверка существующих модов")
     with ThreadPoolExecutor(max_workers=1) as executor:
         progressoutput = {"current":0}
-        future = executor.submit(getNecessaryModFiles, progressoutput, targetmods, modsfolder, True)
+        future = executor.submit(getNecessaryModFiles, progressoutput, targetmods, targetinstance.mods, True)
         while not future.done():
             progress = int(100 * progressoutput["current"] / len(targetmods))
             client.textanims.displaySpinnerProgressBar(progress, suffix=" Проверяю существующие моды...")
@@ -477,7 +470,7 @@ def main():
     else:
         with ThreadPoolExecutor(max_workers=1) as executor:
             progressoutput = {"current":0}
-            future = executor.submit(installModFiles, progressoutput, necessarymods, modsfolder, loader, mcversion)
+            future = executor.submit(installModFiles, progressoutput, necessarymods, targetinstance.mods, loader, mcversion)
             totalnecessarymods = len(necessarymods)
             while not future.done():
                 progress = int(100 * progressoutput["current"] / totalnecessarymods)
