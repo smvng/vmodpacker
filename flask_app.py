@@ -15,7 +15,9 @@ VERSIONS_PATH = STATIC_PATH / "versions"
 
 @app.route(f"{common.VERSION_ACCEPTABLE_ROUTE}<version>")
 def getversionacceptable(version:str):
-    acceptable = version == common.CLIENT_VERSION # TODO:add version parsing
+    acceptable = version == common.CLIENT_VERSION
+    if not acceptable:
+        acceptable = version in ["1.2.0", "1.2.1"] # TODO:add version parsing
     return jsonify({
         "result": acceptable,
         "newestversion": common.CLIENT_VERSION

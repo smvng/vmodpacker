@@ -17,6 +17,7 @@ from typing import TypedDict
 import common
 import client.textanims
 import client.optionsmodifier
+import client.instanceslocator
 
 class QuitCodes(IntEnum):
     INSTANCESPATH_LOCATE = auto()
@@ -56,15 +57,14 @@ def quitAndLog(exitcode:int, exc_info:logging._ExcInfoType, message:str):
     #     exc_info = RuntimeError(message)
     logger.critical(message, exc_info=exc_info)
     print(f"{Fore.RED}{message}{Fore.RESET}")
-    input()
     quit(exitcode)
 
 try:
-    instancespath = Path(environ["APPDATA"]) / ".lexplosion" / "instances"
+    instancespath = client.instanceslocator.tryGetInstancesPath()
 except Exception as e:
     if __name__ == "__main__":
         quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, e,
-                   "Не удалось найти папку с инстанциями (%APPDATA%/.lexplosion/instances)")
+                   "Не удалось найти папку с инстанциями")
         
 def requestAcceptableVersion() -> dict|None:
     try:
@@ -363,7 +363,11 @@ def installModFiles(progressoutput:dict,
         progressoutput["current"] += 1
             
 def main():
-        
+    if instancespath is None:
+        quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, None,
+                   "Не найдена папка с инстанциями")
+        return
+    
     just_fix_windows_console()
     
     if DEBUG_MODE:
@@ -371,6 +375,7 @@ def main():
         print(f"{Fore.RED}Дебаг мод включен, работаю с локальным сервером ({APP_URL}){Fore.RESET}")
     
     print(f"Клиент VModPacker {common.CLIENT_VERSION}")
+    print(f"{Fore.GREEN}Найдена папка с инстанциями: {str(instancespath)}{Fore.RESET}")
     
     acceptableversiondata = checkAcceptableVersion()
     if acceptableversiondata is None:
