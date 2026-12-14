@@ -8,7 +8,7 @@ body:
     attributes:
       label: Версия VModPacker
       description: Какой версией приложения вы пользуютесь? ("Новейшая" это не версия.)
-      placeholder: (vmodpacker- => ?.?.? <= .exe)
+      placeholder: (vmodpacker- -> ?.?.? <- .exe)
     validations:
       required: true
   - type: dropdown
@@ -22,7 +22,6 @@ body:
         - Оффициальный Лаунчер
         - TLauncher
         - Prism Launcher
-        - У меня нет лаунчера
     validations:
       required: true
   - type: input
@@ -36,7 +35,7 @@ body:
     id: issue
     attributes:
       label: Проблема
-      description: Опишите какая у вас проблема с приложением.
+      description: Опишите какая у вас проблема с приложением. (Ненадо сюда вставлять логи, добавьте их как файл ниже)
     validations:
       required: true
   - type: textarea
@@ -50,6 +49,6 @@ body:
     id: logs
     attributes:
       label: Файлы Логов
-      description: Предоставьте файлы с логами приложения (vmodpacker-?.?.?.log).
+      description: (Обязательно если у вас вылетает) Предоставьте файлы с логами приложения (%APPDATA%/vmodpackerdata/vmodpacker-?.?.?.log).
     validations:
-      required: true
+      required: false

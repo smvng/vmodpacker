@@ -15,12 +15,12 @@ from enum import StrEnum, auto
 from typing import TypedDict
 
 import common
-import client.textanims
+import client.textutils
 import client.optionsmodifier
 import client.instanceslocator
 
 class QuitCodes(StrEnum):
-    INSTANCESPATH_LOCATE_FAIL = auto()
+    MISSING_INSTANCES = auto()
     ACCEPTABLE_VERSION_REQUEST_FAIL = auto()
     ACCEPTABLE_VERSION_PROCESS_FAIL = auto()
     MODPACK_LIST_REQUEST_FAIL = auto()
@@ -63,13 +63,6 @@ logger.setLevel(logging.INFO)
 
 def addLogger():
     logging.basicConfig(filename=LOG_PATH, encoding="utf-8", filemode="w", level=logging.INFO, force=True)
-
-try:
-    instancespathlist = client.instanceslocator.getInstancesList()
-except Exception as e:
-    if __name__ == "__main__":
-        raise QuitRequest(QuitCodes.INSTANCESPATH_LOCATE_FAIL, e,
-                   "Не удалось найти папку с инстанциями")
         
 def requestAcceptableVersion() -> dict|None:
     url = f"{APP_URL}{common.VERSION_ACCEPTABLE_ROUTE}{common.CLIENT_VERSION}"
@@ -86,9 +79,9 @@ def checkAcceptableVersion() -> dict|None:
     with ThreadPoolExecutor(max_workers=1) as executor:
         future = executor.submit(requestAcceptableVersion)
         while not future.done():
-            client.textanims.displaySpinner(suffix=" Ищу обновления...")
-            client.textanims.spinnerSleep()
-        client.textanims.displayFinishedSpinner(suffix=" Ищу обновления...")
+            client.textutils.displaySpinner(suffix=" Ищу обновления...")
+            client.textutils.spinnerSleep()
+        client.textutils.displayFinishedSpinner(suffix=" Ищу обновления...")
         try:
             return future.result()
         except Exception as e:
@@ -207,9 +200,9 @@ def getModpackList() -> list[str]|None:
     with ThreadPoolExecutor(max_workers=1) as executor:
         future = executor.submit(requestModpackList)
         while not future.done():
-            client.textanims.displaySpinner(suffix=" Получаю список паков...")
-            client.textanims.spinnerSleep()
-        client.textanims.displayFinishedSpinner(suffix=" Получаю список паков...")
+            client.textutils.displaySpinner(suffix=" Получаю список паков...")
+            client.textutils.spinnerSleep()
+        client.textutils.displayFinishedSpinner(suffix=" Получаю список паков...")
         try:
             return future.result()
         except Exception as e:
@@ -231,9 +224,9 @@ def getModpackData(targetmodpackname:str) -> common.ModpackData|None:
     with ThreadPoolExecutor(max_workers=1) as executor:
         future = executor.submit(requestModpackData, targetmodpackname)
         while not future.done():
-            client.textanims.displaySpinner(suffix=" Получаю данные о модпаке...")
-            client.textanims.spinnerSleep()
-        client.textanims.displayFinishedSpinner(suffix=" Получаю данные о модпаке...")
+            client.textutils.displaySpinner(suffix=" Получаю данные о модпаке...")
+            client.textutils.spinnerSleep()
+        client.textutils.displayFinishedSpinner(suffix=" Получаю данные о модпаке...")
         logger.info(f"Получены данные о модпаке {targetmodpackname}")
         try:
             return future.result()
@@ -241,41 +234,31 @@ def getModpackData(targetmodpackname:str) -> common.ModpackData|None:
             raise QuitRequest(QuitCodes.MODPACK_DATA_PROCESS_FAIL, e,
                        f"Произошла ошибка при получении данные о паке {targetmodpackname}")
 
-def pickModpackName(modpacks:list[str]) -> str:
-    logger.info("Выбор пака")
-    print("Какой пак: (введите только номер без пробелов)")
-    for i in range(len(modpacks)):
-        modpackname = modpacks[i]
-        print(f"{str(i)} : {modpackname}")
-    targetmodpackname = modpacks[int(input("> "))]
-    logger.info(f"Выбран модпак {targetmodpackname}")
-    return targetmodpackname
+# def pickModpackName(modpacks:list[str]) -> str:
+#     logger.info("Выбор пака")
+#     print("Какой пак: (введите только номер без пробелов)")
+#     for i in range(len(modpacks)):
+#         modpackname = modpacks[i]
+#         print(f"{str(i)} : {modpackname}")
+#     targetmodpackname = modpacks[int(input("> "))]
+#     logger.info(f"Выбран модпак {targetmodpackname}")
+#     return targetmodpackname
 
-def pickInstance(instanceslist:list[client.instanceslocator.Instance]) -> client.instanceslocator.Instance:
-    logger.info("Выбор инстанции")
-    print("В какую сборку: (введите только номер без пробелов)")
-    instances = []
-    for instance in instanceslist:
-        instances.append(instance)
-        print(f"{str(len(instances)-1)} : {instance.name} ({instance.origin})")
-    print(f"{Fore.RED}ВНИМАНИЕ: ВСЕ НЕПОДХОДЯЩИЕ МОДЫ БУДУТ УДАЛЕНЫ{Fore.RESET}")
-    targetinstance = instances[int(input("> "))]
-    logger.info(f"Выбрана инстанция {targetinstance}")
-    return targetinstance
-
-def yesNo(preferyes:bool=False) -> bool:
-    yesv = "да"
-    nov = "нет"
-    ans = input(f"({yesv}/{nov})> ")
-    v = ans.lower().rstrip().lstrip()
-    if preferyes:
-        if v == nov:
-            return False
-        return True
-    else:
-        if v == yesv:
-            return True
-        return False
+# def pickInstance(instanceslist:list[client.instanceslocator.Instance]) -> client.instanceslocator.Instance:
+#     while True:
+#         logger.info("Выбор инстанции")
+#         print("В какую сборку: (введите только номер без пробелов)")
+#         instances = []
+#         for instance in instanceslist:
+#             instances.append(instance)
+#             print(f"{str(len(instances)-1)} : {instance.origin} : {instance.name}")
+#         print(f"{Fore.RED}ВНИМАНИЕ: ВСЕ НЕПОДХОДЯЩИЕ МОДЫ БУДУТ УДАЛЕНЫ{Fore.RESET}")
+#         try:
+#             targetinstance = instances[int(input("> "))]
+#         except IndexError as e:
+#             continue
+#         logger.info(f"Выбрана инстанция {targetinstance}")
+#         return targetinstance
 
 class VModPackerInfoData(TypedDict):
     kubejs: None|common.VersionedDownloadableData
@@ -391,11 +374,6 @@ def main():
         print(f"{Fore.RED}Дебаг мод включен, работаю с локальным сервером ({APP_URL}){Fore.RESET}")
     
     print(f"Клиент VModPacker {common.CLIENT_VERSION}")
-
-    if len(instancespathlist) == 0:
-        raise QuitRequest(QuitCodes.INSTANCESPATH_LOCATE_FAIL, None,
-                   "Не найдена папка с инстанциями")
-        return
     
     acceptableversiondata = checkAcceptableVersion()
     if acceptableversiondata is None:
@@ -406,7 +384,7 @@ def main():
     else:
         logger.info("Требуется обновить")
         print(f"{Fore.RED}Необходимо обновить VModPacker, открыть сайт с новыми версиями?{Fore.RESET}")
-        if yesNo(preferyes=False):
+        if client.textutils.yesNo(False):
             logger.info("Пытаюсь обновить")
             webbrowser.open(f"{APP_URL}{common.VERSIONS_PAGE_ROUTE}")
         quit(0)
@@ -416,7 +394,13 @@ def main():
     if modpacks is None:
         return
 
-    targetmodpackname = pickModpackName(modpacks)
+    #targetmodpackname = pickModpackName(modpacks)
+    logger.info("Выбор модпака")
+    targetmodpackname:str = client.textutils.pickFromDict(
+        {str(v): v for v in modpacks},
+        "Выберите модпак"
+    )
+    logger.info(f"Выбран модпак {targetmodpackname}")
 
     print("\n", end="", flush=True)
     modpackdata = getModpackData(targetmodpackname)
@@ -431,8 +415,18 @@ def main():
     targetkubejs:None|common.VersionedDownloadableData = modpackdata["kubejs"]
     print(f"Получены данные о модпаке {targetmodpackname} для {loader} {mcversion} с {len(targetmods)} модами")
 
+    instanceslist = client.instanceslocator.getInstancesList(loader, mcversion)
+    if len(instanceslist) == 0:
+        raise QuitRequest(QuitCodes.MISSING_INSTANCES, None,
+                        "Не найдена ни одна инстанция")
+    
     print("\n", end="", flush=True)
-    targetinstance = pickInstance(instancespathlist)
+    #targetinstance = pickInstance(instanceslist)
+    targetinstance:client.instanceslocator.Instance = client.textutils.pickFromDict(
+        {f"{i.origin} : {i.name}": i for i in instanceslist},
+        "В какую сборку",
+        F"{Fore.RED}ВНИМАНИЕ: ВСЕ НЕПОДХОДЯЩИЕ МОДЫ БУДУТ УДАЛЕНЫ{Fore.RESET}"
+    )
 
     try:
         with open(targetinstance.vmodpackerinfo, "r", encoding=common.FILE_ENCODING) as f:
@@ -451,13 +445,13 @@ def main():
         future = executor.submit(getNecessaryResourcepacks, progressoutput, vmodpackerinfo, targetresourcepacks, targetinstance.resourcepacks, True)
         while not future.done():
             progress = int(100 * progressoutput["current"] / len(targetresourcepacks))
-            client.textanims.displaySpinnerProgressBar(progress, suffix=" Проверяю существующие ресурспаки...")
-            client.textanims.spinnerSleep()
-        client.textanims.displayFinishedSpinnerProgressBar(suffix=" Проверяю существующие ресурспаки...")
+            client.textutils.displaySpinnerProgressBar(progress, suffix=" Проверяю существующие ресурспаки...")
+            client.textutils.spinnerSleep()
+        client.textutils.displayFinishedSpinnerProgressBar(suffix=" Проверяю существующие ресурспаки...")
         necessaryresourcepacks = future.result()
     
     if len(necessaryresourcepacks) == 0:
-        print(f"{Fore.GREEN}{client.textanims.SPINNER_FINISHED_CHAR} Все подходящие ресурспаки уже установлены{Fore.RESET}")
+        print(f"{Fore.GREEN}{client.textutils.SPINNER_FINISHED_CHAR} Все подходящие ресурспаки уже установлены{Fore.RESET}")
     else:
         with ThreadPoolExecutor(max_workers=1) as executor:
             progressoutput = {"current":0}
@@ -465,9 +459,9 @@ def main():
             totalnecessaryresourcepacks = len(necessaryresourcepacks)
             while not future.done():
                 progress = int(100 * progressoutput["current"] / totalnecessaryresourcepacks)
-                client.textanims.displaySpinnerProgressBar(progress, suffix=f" Устанавливаю {totalnecessaryresourcepacks} отсутсвующих ресурспаков")
-                client.textanims.spinnerSleep()
-            client.textanims.displayFinishedSpinnerProgressBar(suffix=f" Устанавливаю {totalnecessaryresourcepacks} отсутсвующих ресурспаков")
+                client.textutils.displaySpinnerProgressBar(progress, suffix=f" Устанавливаю {totalnecessaryresourcepacks} отсутсвующих ресурспаков")
+                client.textutils.spinnerSleep()
+            client.textutils.displayFinishedSpinnerProgressBar(suffix=f" Устанавливаю {totalnecessaryresourcepacks} отсутсвующих ресурспаков")
         client.optionsmodifier.insertResourcepacks(targetinstance.options, necessaryresourcepacks)
 
     with open(targetinstance.vmodpackerinfo, "w", encoding=common.FILE_ENCODING) as f:
@@ -480,13 +474,13 @@ def main():
         future = executor.submit(getNecessaryModFiles, progressoutput, targetmods, targetinstance.mods, True)
         while not future.done():
             progress = int(100 * progressoutput["current"] / len(targetmods))
-            client.textanims.displaySpinnerProgressBar(progress, suffix=" Проверяю существующие моды...")
-            client.textanims.spinnerSleep()
-        client.textanims.displayFinishedSpinnerProgressBar(suffix=" Проверяю существующие моды...")
+            client.textutils.displaySpinnerProgressBar(progress, suffix=" Проверяю существующие моды...")
+            client.textutils.spinnerSleep()
+        client.textutils.displayFinishedSpinnerProgressBar(suffix=" Проверяю существующие моды...")
         necessarymods = future.result()
     
     if len(necessarymods) == 0:
-        print(f"{Fore.GREEN}{client.textanims.SPINNER_FINISHED_CHAR} Все подходящие моды уже установлены{Fore.RESET}")
+        print(f"{Fore.GREEN}{client.textutils.SPINNER_FINISHED_CHAR} Все подходящие моды уже установлены{Fore.RESET}")
     else:
         with ThreadPoolExecutor(max_workers=1) as executor:
             progressoutput = {"current":0}
@@ -494,9 +488,9 @@ def main():
             totalnecessarymods = len(necessarymods)
             while not future.done():
                 progress = int(100 * progressoutput["current"] / totalnecessarymods)
-                client.textanims.displaySpinnerProgressBar(progress, suffix=f" Устанавливаю {totalnecessarymods} отсутсвующих модов...")
-                client.textanims.spinnerSleep()
-            client.textanims.displayFinishedSpinnerProgressBar(suffix=f" Устанавливаю {totalnecessarymods} отсутсвующих модов...")
+                client.textutils.displaySpinnerProgressBar(progress, suffix=f" Устанавливаю {totalnecessarymods} отсутсвующих модов...")
+                client.textutils.spinnerSleep()
+            client.textutils.displayFinishedSpinnerProgressBar(suffix=f" Устанавливаю {totalnecessarymods} отсутсвующих модов...")
 
 if __name__ == "__main__":
     try:
@@ -512,7 +506,7 @@ if __name__ == "__main__":
         print(f"\"{e.message}\"")
         print(f"\nДетали ошибки сохранены в лог ({str(LOG_PATH)})")
         print(f"{Fore.RESET}Открыть сайт с репортом ошибок? Это сильно поможет нам починить ошибку")
-        if yesNo(preferyes=False):
+        if client.textutils.yesNo(False):
             webbrowser.open(f"{APP_URL}{common.ISSUES_PAGE_ROUTE}")
         print("Можно закрыть это окно")
         input()

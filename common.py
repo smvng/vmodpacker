@@ -5,7 +5,7 @@ PROJECT_ROOT_PATH = Path(__file__).parent.resolve()
 JSON_INDENT = 4
 FILE_ENCODING = "utf-8"
 
-CLIENT_VERSION = "1.2.2"
+CLIENT_VERSION = "1.2.3"
 
 SERVER_DEBUG_PORT = 5555
 
