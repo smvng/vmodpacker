@@ -52,13 +52,17 @@ MODRINTH_HEADERS = {
     "User-Agent": f"vmodpacker/{common.CLIENT_VERSION} (sbkereborn@gmail.com)"
 }
 ROOT_PATH = Path(__file__).resolve().parent
-LOG_PATH = ROOT_PATH / f"vmodpacker-{common.CLIENT_VERSION}.log"
+CLIENT_DATA_PATH = Path(environ["APPDATA"]) / "vmodpackerdata"
+if DEBUG_MODE:
+    CLIENT_DATA_PATH = ROOT_PATH / "vmodpackerdata"
+CLIENT_DATA_PATH.mkdir(parents=True, exist_ok=True)
+LOG_PATH = CLIENT_DATA_PATH / f"vmodpacker-{common.CLIENT_VERSION}.log"
 
 logger = logging.getLogger("client.vmodpacker")
-logger.setLevel(logging.DEBUG)
+logger.setLevel(logging.INFO)
 
 def addLogger():
-    logging.basicConfig(filename=LOG_PATH, encoding="utf-8", filemode="w", level=logging.INFO)
+    logging.basicConfig(filename=LOG_PATH, encoding="utf-8", filemode="w", level=logging.INFO, force=True)
 
 try:
     instancespathlist = client.instanceslocator.getInstancesList()
@@ -425,8 +429,7 @@ def main():
     targetresourcepacks:list[common.VersionedDownloadableData] = modpackdata["resourcepacks"]
     targetdatapacks:list[common.VersionedDownloadableData] = modpackdata["datapacks"]
     targetkubejs:None|common.VersionedDownloadableData = modpackdata["kubejs"]
-    modcount = len(targetmods)
-    print(f"Получены данные о модпаке {targetmodpackname} для {loader} {mcversion} с {modcount} модами")
+    print(f"Получены данные о модпаке {targetmodpackname} для {loader} {mcversion} с {len(targetmods)} модами")
 
     print("\n", end="", flush=True)
     targetinstance = pickInstance(instancespathlist)
