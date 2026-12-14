@@ -8,6 +8,7 @@ app = Flask(__name__)
 
 REPO_LINK = "https://github.com/smvng/vmodpacker"
 REPO_RELEASES_LINK = f"{REPO_LINK}/releases"
+REPO_ISSUES_LINK = f"{REPO_LINK}/issues"
 if app.static_folder is None:
     quit(64)
 STATIC_PATH = Path(app.static_folder)
@@ -18,7 +19,7 @@ VERSIONS_PATH = STATIC_PATH / "versions"
 def getversionacceptable(version:str):
     acceptable = version == common.CLIENT_VERSION
     if not acceptable:
-        acceptable = version in ["1.2.0", "1.2.1"] # TODO:add version parsing
+        acceptable = version in ["1.2.0", "1.2.1", "1.2.2"] # TODO:add version parsing
     return jsonify({
         "result": acceptable,
         "newestversion": common.CLIENT_VERSION
@@ -39,6 +40,10 @@ def versionspage():
     #                        repo_link=REPO_LINK,
     #                        noversions=len(versions) == 0,
     #                        versions=versions), 200
+
+@app.route(common.ISSUES_PAGE_ROUTE)
+def issuespage():
+    return render_template("redirect.html.jinja", redirect_name="Проблемы VModPacker", redirect_link=REPO_ISSUES_LINK), 302
 
 @app.route(common.MODPACK_LIST_ROUTE)
 def getmodpacks():

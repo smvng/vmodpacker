@@ -1,0 +1,55 @@
+name: Проблема с приложением (клиентом)
+description: Ошибка или вылет приложения.
+labels: ["bug"]
+
+body:
+  - type: input
+    id: appversion
+    attributes:
+      label: Версия VModPacker
+      description: Какой версией приложения вы пользуютесь? ("Новейшая" это не версия.)
+      placeholder: (vmodpacker- => ?.?.? <= .exe)
+    validations:
+      required: true
+  - type: dropdown
+    id: launcher
+    attributes:
+      label: Лаунчер
+      description: Какой лаунчер вы используете?
+      multiple: false
+      options:
+        - Lexplosion
+        - Оффициальный Лаунчер
+        - TLauncher
+        - Prism Launcher
+        - У меня нет лаунчера
+    validations:
+      required: true
+  - type: input
+    id: launcherversion
+    attributes:
+      label: Версия Лаунчера
+      description: Какой версией лаунчера вы пользуютесь? Необязательно если не знаете ("Новейшая" это не версия.)
+    validations:
+      required: false
+  - type: textarea
+    id: issue
+    attributes:
+      label: Проблема
+      description: Опишите какая у вас проблема с приложением.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Дополнительная информация
+      description: Стоят ли у вас настройки не по умолчанию? Меняли ли вы папку с данными лаунчера? Или любая другая информация, которую вы считаете может быть причиной этой проблемы
+    validations:
+      required: false
+  - type: upload
+    id: logs
+    attributes:
+      label: Файлы Логов
+      description: Предоставьте файлы с логами приложения (vmodpacker-?.?.?.log).
+    validations:
+      required: true

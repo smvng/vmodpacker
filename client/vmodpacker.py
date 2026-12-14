@@ -11,7 +11,7 @@ from time import sleep
 from concurrent.futures import ThreadPoolExecutor
 import webbrowser
 import sys
-from enum import IntEnum, auto
+from enum import StrEnum, auto
 from typing import TypedDict
 
 import common
@@ -19,17 +19,24 @@ import client.textanims
 import client.optionsmodifier
 import client.instanceslocator
 
-class QuitCodes(IntEnum):
-    INSTANCESPATH_LOCATE = auto()
-    ACCEPTABLE_VERSION_REQUEST = auto()
-    ACCEPTABLE_VERSION = auto()
-    MODPACK_LIST_REQUEST = auto()
-    MODPACK_LIST = auto()
-    MODPACK_DATA_REQUEST = auto()
-    MODPACK_DATA = auto()
-    RESOURCEPACK_INSTALL_STRATEGY = auto()
-    DATAPACK_INSTALL_STRATEGY = auto()
-    MODFILE_INSTALL_STRATEGY = auto()
+class QuitCodes(StrEnum):
+    INSTANCESPATH_LOCATE_FAIL = auto()
+    ACCEPTABLE_VERSION_REQUEST_FAIL = auto()
+    ACCEPTABLE_VERSION_PROCESS_FAIL = auto()
+    MODPACK_LIST_REQUEST_FAIL = auto()
+    MODPACK_LIST_PROCESS_FAIL = auto()
+    MODPACK_DATA_REQUEST_FAIL = auto()
+    MODPACK_DATA_PROCESS_FAIL = auto()
+    MISSING_RESOURCEPACK_INSTALL_STRATEGY = auto()
+    MISSING_DATAPACK_INSTALL_STRATEGY = auto()
+    MISSING_MODFILE_INSTALL_STRATEGY = auto()
+
+class QuitRequest(BaseException):
+    def __init__(self, quitcodename:str, exc_info:logging._ExcInfoType, message:str) -> None:
+        super().__init__(message)
+        self.message = message
+        self.quitcodename = quitcodename
+        self.exc_info = exc_info
 
 DEBUG_MODE = "-d" in sys.argv
 
@@ -45,35 +52,30 @@ MODRINTH_HEADERS = {
     "User-Agent": f"vmodpacker/{common.CLIENT_VERSION} (sbkereborn@gmail.com)"
 }
 ROOT_PATH = Path(__file__).resolve().parent
+LOG_PATH = ROOT_PATH / f"vmodpacker-{common.CLIENT_VERSION}.log"
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("client.vmodpacker")
 logger.setLevel(logging.DEBUG)
 
 def addLogger():
-    logging.basicConfig(filename=ROOT_PATH / f"vmodpacker-{common.CLIENT_VERSION}.log", encoding="utf-8", filemode="w", level=logging.INFO)
-
-def quitAndLog(exitcode:int, exc_info:logging._ExcInfoType, message:str):
-    # if exc_info is None:
-    #     exc_info = RuntimeError(message)
-    logger.critical(message, exc_info=exc_info)
-    print(f"{Fore.RED}{message}{Fore.RESET}")
-    quit(exitcode)
+    logging.basicConfig(filename=LOG_PATH, encoding="utf-8", filemode="w", level=logging.INFO)
 
 try:
     instancespathlist = client.instanceslocator.getInstancesList()
 except Exception as e:
     if __name__ == "__main__":
-        quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, e,
+        raise QuitRequest(QuitCodes.INSTANCESPATH_LOCATE_FAIL, e,
                    "Не удалось найти папку с инстанциями")
         
 def requestAcceptableVersion() -> dict|None:
+    url = f"{APP_URL}{common.VERSION_ACCEPTABLE_ROUTE}{common.CLIENT_VERSION}"
     try:
-        response = requests.get(f"{APP_URL}{common.VERSION_ACCEPTABLE_ROUTE}{common.CLIENT_VERSION}")
+        response = requests.get(url)
         response.raise_for_status()
         return response.json()
     except Exception as e:
-        quitAndLog(QuitCodes.ACCEPTABLE_VERSION_REQUEST, e,
-                   f"Не удалось получить данные о версиях (сервер:{APP_URL}{common.VERSION_ACCEPTABLE_ROUTE})")
+        raise QuitRequest(QuitCodes.ACCEPTABLE_VERSION_REQUEST_FAIL, e,
+                   f"Не удалось получить данные о версиях ({url})")
         
 def checkAcceptableVersion() -> dict|None:
     logger.info("Получаю обновления")
@@ -86,7 +88,7 @@ def checkAcceptableVersion() -> dict|None:
         try:
             return future.result()
         except Exception as e:
-            quitAndLog(QuitCodes.ACCEPTABLE_VERSION, e,
+            raise QuitRequest(QuitCodes.ACCEPTABLE_VERSION_PROCESS_FAIL, e,
                        "Произошла ошибка при получении обновления")
             
 def safeName(name:str) -> str: # TODO:move to common.py
@@ -183,17 +185,18 @@ def installModrinthModFile(modid:str, moddir:Path, loader:str, mcversion:str, mo
             break
         
 def requestModpackList() -> list[str]|None:
+    url = f"{APP_URL}{common.MODPACK_LIST_ROUTE}"
     try:
         modpacks = []
-        modpacksresponse = requests.get(f"{APP_URL}{common.MODPACK_LIST_ROUTE}")
+        modpacksresponse = requests.get(url)
         modpacksresponse.raise_for_status()
         modpacksdata = modpacksresponse.json()
         for modpackname in modpacksdata:
             modpacks.append(modpackname)
         return modpacks
     except Exception as e:
-        quitAndLog(QuitCodes.MODPACK_LIST_REQUEST, e,
-                   f"Не удалось получить список паков ({APP_URL}{common.MODPACK_LIST_ROUTE})")
+        raise QuitRequest(QuitCodes.MODPACK_LIST_REQUEST_FAIL, e,
+                   f"Не удалось получить список паков ({url})")
         
 def getModpackList() -> list[str]|None:
     logger.info("Получаю список паков")
@@ -206,17 +209,18 @@ def getModpackList() -> list[str]|None:
         try:
             return future.result()
         except Exception as e:
-            quitAndLog(QuitCodes.MODPACK_LIST, e,
+            raise QuitRequest(QuitCodes.MODPACK_LIST_PROCESS_FAIL, e,
                        "Произошла ошибка при получении списка паков")
         
 def requestModpackData(targetmodpackname:str) -> common.ModpackData|None:
+    url = f"{APP_URL}{common.MODPACK_DATA_ROUTE}{targetmodpackname}"
     try:
-        modpackresponse = requests.get(f"{APP_URL}{common.MODPACK_DATA_ROUTE}{targetmodpackname}")
+        modpackresponse = requests.get(url)
         modpackresponse.raise_for_status()
         return modpackresponse.json()
     except Exception as e:
-        quitAndLog(QuitCodes.MODPACK_DATA_REQUEST, e,
-                   f"Не удалось получить данные о модпаке {targetmodpackname}")
+        raise QuitRequest(QuitCodes.MODPACK_DATA_REQUEST_FAIL, e,
+                   f"Не удалось получить данные о модпаке {targetmodpackname} ({url})")
         
 def getModpackData(targetmodpackname:str) -> common.ModpackData|None:
     logger.info(f"Получаю данные о модпаке {targetmodpackname}")
@@ -230,7 +234,7 @@ def getModpackData(targetmodpackname:str) -> common.ModpackData|None:
         try:
             return future.result()
         except Exception as e:
-            quitAndLog(QuitCodes.MODPACK_DATA, e,
+            raise QuitRequest(QuitCodes.MODPACK_DATA_PROCESS_FAIL, e,
                        f"Произошла ошибка при получении данные о паке {targetmodpackname}")
 
 def pickModpackName(modpacks:list[str]) -> str:
@@ -254,6 +258,20 @@ def pickInstance(instanceslist:list[client.instanceslocator.Instance]) -> client
     targetinstance = instances[int(input("> "))]
     logger.info(f"Выбрана инстанция {targetinstance}")
     return targetinstance
+
+def yesNo(preferyes:bool=False) -> bool:
+    yesv = "да"
+    nov = "нет"
+    ans = input(f"({yesv}/{nov})> ")
+    v = ans.lower().rstrip().lstrip()
+    if preferyes:
+        if v == nov:
+            return False
+        return True
+    else:
+        if v == yesv:
+            return True
+        return False
 
 class VModPackerInfoData(TypedDict):
     kubejs: None|common.VersionedDownloadableData
@@ -311,7 +329,7 @@ def installResourcepacks(progressoutput:dict,
             case "vmodpacker":
                 installVModPackerResourcepack(packid, resourcepacksfolder, loader, mcversion)
             case _:
-                quitAndLog(QuitCodes.RESOURCEPACK_INSTALL_STRATEGY, None,
+                raise QuitRequest(QuitCodes.MISSING_RESOURCEPACK_INSTALL_STRATEGY, None,
                            f"Не найдена стратегия установки ресурспака из источника {packsource}")
         progressoutput["current"] += 1
         
@@ -357,7 +375,7 @@ def installModFiles(progressoutput:dict,
             case "modrinth":
                 installModrinthModFile(sourceid, modsfolder, loader, mcversion, modversionpredicate)
             case _:
-                quitAndLog(QuitCodes.MODFILE_INSTALL_STRATEGY, None,
+                raise QuitRequest(QuitCodes.MISSING_MODFILE_INSTALL_STRATEGY, None,
                            f"Не найдена стратегия установки мода из источника {modsource}")
         progressoutput["current"] += 1
             
@@ -371,7 +389,7 @@ def main():
     print(f"Клиент VModPacker {common.CLIENT_VERSION}")
 
     if len(instancespathlist) == 0:
-        quitAndLog(QuitCodes.INSTANCESPATH_LOCATE, None,
+        raise QuitRequest(QuitCodes.INSTANCESPATH_LOCATE_FAIL, None,
                    "Не найдена папка с инстанциями")
         return
     
@@ -384,8 +402,7 @@ def main():
     else:
         logger.info("Требуется обновить")
         print(f"{Fore.RED}Необходимо обновить VModPacker, открыть сайт с новыми версиями?{Fore.RESET}")
-        shouldupdate = input("(да/нет)> ")
-        if shouldupdate.lower() == "да":
+        if yesNo(preferyes=False):
             logger.info("Пытаюсь обновить")
             webbrowser.open(f"{APP_URL}{common.VERSIONS_PAGE_ROUTE}")
         quit(0)
@@ -486,6 +503,16 @@ if __name__ == "__main__":
         input()
     except KeyboardInterrupt:
         quit(0)
+    except QuitRequest as e:
+        logger.critical(f"Произошел запрос на выход с кодом {e.quitcodename}:\n\"{e.message}\"", exc_info=e.exc_info)
+        print(f"\n{Fore.RED}Произошла критическая ошибка приложения ({e.quitcodename}):\n")
+        print(f"\"{e.message}\"")
+        print(f"\nДетали ошибки сохранены в лог ({str(LOG_PATH)})")
+        print(f"{Fore.RESET}Открыть сайт с репортом ошибок? Это сильно поможет нам починить ошибку")
+        if yesNo(preferyes=False):
+            webbrowser.open(f"{APP_URL}{common.ISSUES_PAGE_ROUTE}")
+        print("Можно закрыть это окно")
+        input()
     except Exception as e:
-        print(f"Ошибка {e.__class__.__name__}")
         logger.critical("Произошла неизвестная ошибка", exc_info=e)
+        print(f"{Fore.RED}Ошибка {e.__class__.__name__}{Fore.RESET}")
