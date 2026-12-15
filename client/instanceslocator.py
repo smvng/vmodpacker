@@ -1,7 +1,12 @@
 from pathlib import Path
+import logging
 from os import environ
 import json
 import common
+from typing import TypedDict
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
 LEXPLOSION_LOADER_TYPE = {
     0: "vanilla",
@@ -40,16 +45,20 @@ class Instance:
     
     def testAndThrow(self, needmods:bool) -> None:
         if not self.resourcepacks.is_dir():
-                raise MalformedInstanceError(f"Отсутствует папка с ресурспаками", self.resourcepacks)
+            raise MalformedInstanceError(f"Отсутствует папка с ресурспаками", self.resourcepacks)
         if not self.saves.is_dir():
-                raise MalformedInstanceError(f"Отсутствует папка с мирами", self.saves)
+            raise MalformedInstanceError(f"Отсутствует папка с мирами", self.saves)
         if not self.options.is_file():
-                raise MalformedInstanceError(f"Отсутствует файл с настройками", self.options)
+            raise MalformedInstanceError(f"Отсутствует файл с настройками", self.options)
         if needmods:
             if not self.mods.is_dir():
                 raise MalformedInstanceError(f"Отсутствует папка с модами", self.mods)
+            
+class GetInstancesContext(TypedDict):
+    loader: str
+    mcversion: str
 
-def getLexplosionInstances(loader:str, mcversion:str) -> list[Instance]:
+def getLexplosionInstances(ctx:GetInstancesContext) -> list[Instance]:
     lexplosiondata = Path(environ["APPDATA"]) / "lexplosion-data"
     if not lexplosiondata.is_dir():
         return []
@@ -81,7 +90,8 @@ def getLexplosionInstances(loader:str, mcversion:str) -> list[Instance]:
                     manifestdata = json.load(f)
                 imcversion = manifestdata["version"]["gameVersion"]
                 iloader = LEXPLOSION_LOADER_TYPE[manifestdata["version"]["modloaderType"]]
-                if imcversion == mcversion and iloader == loader:
+                if imcversion == ctx["mcversion"] and iloader == ctx["loader"]:
+                    logger.info(f"(Lexplosion) Добавляю инстанцию {instancepath.name}")
                     instances.append(Instance(
                         origin="Lexplosion",
                         name=instancepath.name,
@@ -92,10 +102,31 @@ def getLexplosionInstances(loader:str, mcversion:str) -> list[Instance]:
                         vmodpackerinfo=instancepath / "vmodpacker.info.json",
                         kubejs=instancepath / "kubejs"
                     ))
+                else:
+                    logger.info(f"(Lexplosion) Пропуская инстанцию {iloader} {imcversion}, требуется {ctx["loader"]} {ctx["mcversion"]}")
             except Exception as e:
+                logger.error(f"(Lexplosion) Ошибка при обработке инстанции {instancepath.name}", exc_info=e)
                 continue
     return instances
 
-def getInstancesList(loader:str, mcversion:str) -> list[Instance]:
-    lexplosion = getLexplosionInstances(loader, mcversion)
-    return lexplosion
+def getMinecraftLauncherInstances(ctx:GetInstancesContext) -> list[Instance]: # TODO
+    return []
+
+def getTLauncherInstances(ctx:GetInstancesContext) -> list[Instance]: # TODO
+    return []
+
+def getPrismLauncherInstances(ctx:GetInstancesContext) -> list[Instance]: # TODO
+    return []
+
+GETTERS = [
+    getLexplosionInstances,
+    getMinecraftLauncherInstances,
+    getTLauncherInstances,
+    getPrismLauncherInstances
+]
+
+def getInstancesList(ctx:GetInstancesContext) -> list[Instance]:
+    instances = []
+    for getter in GETTERS:
+        instances = instances + getter(ctx)
+    return instances

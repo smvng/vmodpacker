@@ -60,9 +60,6 @@ LOG_PATH = CLIENT_DATA_PATH / f"vmodpacker-{common.CLIENT_VERSION}.log"
 
 logger = logging.getLogger("client.vmodpacker")
 logger.setLevel(logging.INFO)
-
-def addLogger():
-    logging.basicConfig(filename=LOG_PATH, encoding="utf-8", filemode="w", level=logging.INFO, force=True)
         
 def requestAcceptableVersion() -> dict|None:
     url = f"{APP_URL}{common.VERSION_ACCEPTABLE_ROUTE}{common.CLIENT_VERSION}"
@@ -415,10 +412,19 @@ def main():
     targetkubejs:None|common.VersionedDownloadableData = modpackdata["kubejs"]
     print(f"Получены данные о модпаке {targetmodpackname} для {loader} {mcversion} с {len(targetmods)} модами")
 
-    instanceslist = client.instanceslocator.getInstancesList(loader, mcversion)
+    instanceslist = client.instanceslocator.getInstancesList({
+        "loader": loader,
+        "mcversion": mcversion
+    })
     if len(instanceslist) == 0:
         raise QuitRequest(QuitCodes.MISSING_INSTANCES, None,
                         "Не найдена ни одна инстанция")
+    for i in instanceslist:
+        try:
+            i.testAndThrow(len(targetmods) > 0)
+        except client.instanceslocator.MalformedInstanceError as e:
+            logger.warning(f"({i.origin}) Ошибочная инстанция {i.name} из-за пути {e.expectedpath}", exc_info=e)
+            instanceslist.remove(i)
     
     print("\n", end="", flush=True)
     #targetinstance = pickInstance(instanceslist)
@@ -494,7 +500,14 @@ def main():
 
 if __name__ == "__main__":
     try:
-        addLogger()
+        logging.basicConfig(
+            filename=LOG_PATH,
+            encoding="utf-8",
+            filemode="w",
+            level=logging.INFO,
+            force=True,
+            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        )
         main()
         print("\nТеперь можно закрыть это окно")
         input()

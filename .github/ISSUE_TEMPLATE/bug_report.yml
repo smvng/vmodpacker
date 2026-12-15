@@ -11,17 +11,12 @@ body:
       placeholder: (vmodpacker- -> ?.?.? <- .exe)
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: launcher
     attributes:
       label: Лаунчер
       description: Какой лаунчер вы используете?
-      multiple: false
-      options:
-        - Lexplosion
-        - Оффициальный Лаунчер
-        - TLauncher
-        - Prism Launcher
+      placeholder: Lexplosion
     validations:
       required: true
   - type: input
